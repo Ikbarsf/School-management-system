@@ -1,0 +1,44 @@
+# Dependencies
+/node_modules
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# Testing & coverage
+/coverage
+/playwright-report
+/test-results
+
+# Next.js
+/.next/
+/out/
+/build
+
+# OS & misc
+.DS_Store
+Thumbs.db
+*.pem
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Environment files (keep .env.example committed)
+.env*
+!.env.example
+
+# Secrets & Google credential files
+*service-account*.json
+*credentials*.json
+client_secret*.json
+*.key
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
