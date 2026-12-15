@@ -1,17 +1,23 @@
 import type { Metadata } from "next";
-import { FolderTree } from "lucide-react";
-import { EmptyState } from "@/components/feedback/empty-state";
+import { ErrorState } from "@/components/feedback/error-state";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireActiveProfile } from "@/lib/auth/session";
+import { getFolderWorkspaceData } from "@/lib/folders/queries";
 import { ROLE_LABELS } from "@/types/database";
+import { FolderWorkspace } from "./folder-workspace";
 
 export const metadata: Metadata = {
-  title: "Folder & Dokumen",
+  title: "Folder & Dokumen Sekolah",
 };
 
-export default async function DokumenPage() {
+export default async function DokumenPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const profile = await requireActiveProfile();
+  const { tab } = await searchParams;
+  const { data, error } = await getFolderWorkspaceData(profile);
 
   return (
     <div className="space-y-6">
@@ -21,25 +27,37 @@ export default async function DokumenPage() {
             Folder &amp; Dokumen Sekolah
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Menampilkan folder yang dapat diakses oleh peran{" "}
-            {ROLE_LABELS[profile.role]}.
+            Struktur Folder Sekolah yang dapat diakses oleh peran{" "}
+            <span className="font-medium text-slate-700">
+              {ROLE_LABELS[profile.role]}
+            </span>
+            .
           </p>
         </div>
-        <Badge variant="neutral">Direncanakan: Fase 2 &amp; Fase 4</Badge>
+        <Badge variant="info" className="self-start sm:self-auto">
+          Fase 2 Aktif • Folder &amp; Permission
+        </Badge>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Struktur Folder Sekolah</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <EmptyState
-            icon={FolderTree}
-            title="Modul Folder & Dokumen belum aktif"
-            description="Struktur folder, pewarisan permission role/pengguna, serta penyimpanan berkas ke Google Drive pusat akan diimplementasikan secara bertahap pada Fase 2, 3, dan 4."
-          />
-        </CardContent>
-      </Card>
+      {error || !data ? (
+        <ErrorState
+          title="Gagal memuat Folder Sekolah"
+          description={
+            error ??
+            "Terjadi kesalahan saat membaca struktur folder dari database."
+          }
+        />
+      ) : (
+        <FolderWorkspace
+          profile={profile}
+          folders={data.folders}
+          categories={data.categories}
+          effectivePermissionsByFolder={data.effectivePermissionsByFolder}
+          explicitGrantsByFolder={data.explicitGrantsByFolder}
+          assignableUsers={data.assignableUsers}
+          initialTab={tab}
+        />
+      )}
     </div>
   );
 }

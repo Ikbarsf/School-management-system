@@ -44,6 +44,11 @@ export function getNavigationForRole(role: AppRole): RoleNavGroup[] {
               icon: "users",
             },
             {
+              label: "Kategori Dokumen",
+              href: "/admin/categories",
+              icon: "fileText",
+            },
+            {
               label: "Audit Log",
               href: "/pengaturan/audit",
               icon: "shield",

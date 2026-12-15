@@ -19,6 +19,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { requireActiveProfile } from "@/lib/auth/session";
+import { getVisibleFoldersCount } from "@/lib/folders/queries";
 import { ROLE_LABELS } from "@/types/database";
 
 export const metadata: Metadata = {
@@ -27,6 +28,7 @@ export const metadata: Metadata = {
 
 export default async function DashboardPage() {
   const profile = await requireActiveProfile();
+  const visibleFoldersCount = await getVisibleFoldersCount();
 
   const isAdmin = profile.role === "admin";
   const canAccessSurat =
@@ -67,14 +69,16 @@ export default async function DashboardPage() {
                 <p className="text-xs font-medium text-slate-500">
                   Folder Dapat Diakses
                 </p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900">0</p>
+                <p className="mt-2 text-2xl font-semibold text-slate-900">
+                  {visibleFoldersCount}
+                </p>
               </div>
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
                 <FolderTree className="h-4 w-4" aria-hidden="true" />
               </div>
             </div>
             <p className="mt-3 text-xs text-slate-500">
-              Struktur Folder Sekolah &amp; permission ditambahkan di Fase 2.
+              Total folder aktif yang diizinkan untuk akun Anda.
             </p>
           </CardContent>
         </Card>
@@ -270,11 +274,11 @@ export default async function DashboardPage() {
                 />
                 <div className="text-xs text-slate-600">
                   <p className="font-medium text-slate-800">
-                    Fase 1 — Autentikasi &amp; Role Aktif
+                    Fase 2 — Folder Sekolah &amp; Permission Aktif
                   </p>
                   <p className="mt-0.5">
-                    Login Supabase Auth, RLS tabel profiles, dan kontrol menu
-                    per role sudah berjalan.
+                    Struktur Folder Sekolah, kategori dokumen, pewarisan izin,
+                    dan delegasi pengelola folder sudah berjalan.
                   </p>
                 </div>
               </div>

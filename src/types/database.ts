@@ -14,12 +14,58 @@ export const ROLE_LABELS: Record<AppRole, string> = {
   kepala_sekolah: "Kepala Sekolah",
 };
 
+export type PrincipalType = "role" | "user";
+
+export type EffectiveFolderPermissions = {
+  can_view: boolean;
+  can_download: boolean;
+  can_upload: boolean;
+  can_manage: boolean;
+};
+
 export type ProfileRecord = {
   id: string;
   full_name: string;
   email: string;
   role: AppRole;
   is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DocumentCategoryRecord = {
+  id: string;
+  name: string;
+  description: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type FolderRecord = {
+  id: string;
+  parent_id: string | null;
+  category_id: string | null;
+  name: string;
+  description: string | null;
+  drive_folder_id: string | null;
+  created_by: string;
+  is_archived: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type FolderPermissionRecord = {
+  id: string;
+  folder_id: string;
+  principal_type: PrincipalType;
+  principal_role: AppRole | null;
+  principal_user_id: string | null;
+  can_view: boolean;
+  can_download: boolean;
+  can_upload: boolean;
+  can_manage: boolean;
+  granted_by: string;
   created_at: string;
   updated_at: string;
 };
@@ -48,6 +94,75 @@ export type Database = {
         };
         Relationships: [];
       };
+      document_categories: {
+        Row: DocumentCategoryRecord;
+        Insert: {
+          id?: string;
+          name: string;
+          description?: string | null;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          description?: string | null;
+          is_active?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      folders: {
+        Row: FolderRecord;
+        Insert: {
+          id?: string;
+          parent_id?: string | null;
+          category_id?: string | null;
+          name: string;
+          description?: string | null;
+          drive_folder_id?: string | null;
+          created_by: string;
+          is_archived?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          parent_id?: string | null;
+          category_id?: string | null;
+          name?: string;
+          description?: string | null;
+          drive_folder_id?: string | null;
+          is_archived?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      folder_permissions: {
+        Row: FolderPermissionRecord;
+        Insert: {
+          id?: string;
+          folder_id: string;
+          principal_type: PrincipalType;
+          principal_role?: AppRole | null;
+          principal_user_id?: string | null;
+          can_view?: boolean;
+          can_download?: boolean;
+          can_upload?: boolean;
+          can_manage?: boolean;
+          granted_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          can_view?: boolean;
+          can_download?: boolean;
+          can_upload?: boolean;
+          can_manage?: boolean;
+          granted_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -64,6 +179,37 @@ export type Database = {
       current_user_role: {
         Args: Record<PropertyKey, never>;
         Returns: AppRole | null;
+      };
+      effective_folder_permissions: {
+        Args: {
+          p_folder_id: string;
+          p_user_id?: string;
+        };
+        Returns: EffectiveFolderPermissions[];
+      };
+      can_view_folder: {
+        Args: {
+          p_folder_id: string;
+        };
+        Returns: boolean;
+      };
+      can_download_folder: {
+        Args: {
+          p_folder_id: string;
+        };
+        Returns: boolean;
+      };
+      can_upload_folder: {
+        Args: {
+          p_folder_id: string;
+        };
+        Returns: boolean;
+      };
+      can_manage_folder: {
+        Args: {
+          p_folder_id: string;
+        };
+        Returns: boolean;
       };
     };
     Enums: {
