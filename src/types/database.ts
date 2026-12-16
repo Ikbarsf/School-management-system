@@ -16,6 +16,36 @@ export const ROLE_LABELS: Record<AppRole, string> = {
 
 export type PrincipalType = "role" | "user";
 
+export type DriveIntegrationStatus =
+  "disconnected" | "connected" | "needs_reconnect" | "error";
+
+export type SchoolSettingsRecord = {
+  id: string;
+  singleton_key: string;
+  school_name: string;
+  school_address: string;
+  school_phone: string | null;
+  school_logo_drive_file_id: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type DriveIntegrationRecord = {
+  id: string;
+  provider: string;
+  connected_email: string | null;
+  root_folder_id: string | null;
+  status: DriveIntegrationStatus;
+  encrypted_refresh_token: string | null;
+  token_iv: string | null;
+  token_auth_tag: string | null;
+  last_error: string | null;
+  connected_by: string | null;
+  connected_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 export type EffectiveFolderPermissions = {
   can_view: boolean;
   can_download: boolean;
@@ -159,6 +189,58 @@ export type Database = {
           can_upload?: boolean;
           can_manage?: boolean;
           granted_by?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      school_settings: {
+        Row: SchoolSettingsRecord;
+        Insert: {
+          id?: string;
+          singleton_key?: string;
+          school_name: string;
+          school_address?: string;
+          school_phone?: string | null;
+          school_logo_drive_file_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          school_name?: string;
+          school_address?: string;
+          school_phone?: string | null;
+          school_logo_drive_file_id?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      drive_integrations: {
+        Row: DriveIntegrationRecord;
+        Insert: {
+          id?: string;
+          provider?: string;
+          connected_email?: string | null;
+          root_folder_id?: string | null;
+          status?: DriveIntegrationStatus;
+          encrypted_refresh_token?: string | null;
+          token_iv?: string | null;
+          token_auth_tag?: string | null;
+          last_error?: string | null;
+          connected_by?: string | null;
+          connected_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          connected_email?: string | null;
+          root_folder_id?: string | null;
+          status?: DriveIntegrationStatus;
+          encrypted_refresh_token?: string | null;
+          token_iv?: string | null;
+          token_auth_tag?: string | null;
+          last_error?: string | null;
+          connected_by?: string | null;
+          connected_at?: string | null;
           updated_at?: string;
         };
         Relationships: [];

@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/card";
 import { requireActiveProfile } from "@/lib/auth/session";
 import { getVisibleFoldersCount } from "@/lib/folders/queries";
+import { getDriveIntegrationSummary } from "@/lib/google-drive/service";
 import { ROLE_LABELS } from "@/types/database";
 
 export const metadata: Metadata = {
@@ -28,9 +29,11 @@ export const metadata: Metadata = {
 
 export default async function DashboardPage() {
   const profile = await requireActiveProfile();
-  const visibleFoldersCount = await getVisibleFoldersCount();
-
   const isAdmin = profile.role === "admin";
+  const [visibleFoldersCount, driveStatus] = await Promise.all([
+    getVisibleFoldersCount(),
+    isAdmin ? getDriveIntegrationSummary() : Promise.resolve(null),
+  ]);
   const canAccessSurat =
     profile.role === "admin" ||
     profile.role === "staff_tu" ||
@@ -147,26 +150,47 @@ export default async function DashboardPage() {
         )}
 
         {isAdmin ? (
-          <Card>
-            <CardContent className="p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-medium text-slate-500">
-                    Integrasi Google Drive
-                  </p>
-                  <p className="mt-2 text-base font-semibold text-amber-700">
-                    Belum Terhubung
-                  </p>
+          <Link href="/pengaturan/sistem" className="block">
+            <Card className="transition-colors hover:border-blue-300">
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-medium text-slate-500">
+                      Integrasi Google Drive
+                    </p>
+                    <p
+                      className={
+                        driveStatus?.summary.status === "connected"
+                          ? "mt-2 text-base font-semibold text-emerald-700"
+                          : "mt-2 text-base font-semibold text-amber-700"
+                      }
+                    >
+                      {driveStatus?.summary.status === "connected"
+                        ? "Terhubung"
+                        : driveStatus?.summary.status === "needs_reconnect"
+                          ? "Perlu Hubungkan Ulang"
+                          : "Belum Terhubung"}
+                    </p>
+                  </div>
+                  <div
+                    className={
+                      driveStatus?.summary.status === "connected"
+                        ? "flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600"
+                        : "flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600"
+                    }
+                  >
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  </div>
                 </div>
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
-                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                </div>
-              </div>
-              <p className="mt-3 text-xs text-slate-500">
-                Koneksi akun pusat Google Drive diimplementasikan pada Fase 3.
-              </p>
-            </CardContent>
-          </Card>
+                <p className="mt-3 truncate text-xs text-slate-500">
+                  {driveStatus?.summary.status === "connected" &&
+                  driveStatus.summary.connectedEmail
+                    ? `Akun: ${driveStatus.summary.connectedEmail}`
+                    : "Klik untuk menghubungkan akun pusat Google Drive."}
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
         ) : (
           <Card>
             <CardContent className="p-5">
@@ -274,11 +298,11 @@ export default async function DashboardPage() {
                 />
                 <div className="text-xs text-slate-600">
                   <p className="font-medium text-slate-800">
-                    Fase 2 — Folder Sekolah &amp; Permission Aktif
+                    Fase 3 — Integrasi Google Drive Aktif
                   </p>
                   <p className="mt-0.5">
-                    Struktur Folder Sekolah, kategori dokumen, pewarisan izin,
-                    dan delegasi pengelola folder sudah berjalan.
+                    Koneksi OAuth akun pusat Google Drive, enkripsi refresh
+                    token, dan adapter penyimpanan telah siap.
                   </p>
                 </div>
               </div>

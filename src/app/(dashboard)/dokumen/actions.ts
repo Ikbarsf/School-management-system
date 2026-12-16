@@ -7,6 +7,10 @@ import {
   updateFolderSchema,
   upsertFolderPermissionSchema,
 } from "@/lib/folders/schemas";
+import {
+  ensureAppFolderSyncedToDrive,
+  getDriveIntegrationSummary,
+} from "@/lib/google-drive/service";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export interface FolderActionState {
@@ -104,6 +108,12 @@ export async function createFolderAction(
         ? error.message
         : "Gagal membuat folder baru.",
     };
+  }
+
+  // Jika Google Drive sudah terhubung, buat folder padanan di Drive secara otomatis
+  const driveSummary = await getDriveIntegrationSummary().catch(() => null);
+  if (driveSummary?.summary.status === "connected") {
+    await ensureAppFolderSyncedToDrive(data.id).catch(() => undefined);
   }
 
   revalidatePath("/dokumen");

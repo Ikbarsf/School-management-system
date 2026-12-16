@@ -58,7 +58,6 @@ export function getNavigationForRole(role: AppRole): RoleNavGroup[] {
               label: "Pengaturan & Drive",
               href: "/pengaturan/sistem",
               icon: "settings",
-              badge: "Fase 3",
             },
           ],
         },

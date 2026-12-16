@@ -5,7 +5,14 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth/session";
+import { getGoogleDriveEnvStatus } from "@/lib/google-drive/env";
+import {
+  countUnsyncedFolders,
+  getDriveIntegrationSummary,
+  getSchoolSettings,
+} from "@/lib/google-drive/service";
 import type { AppRole } from "@/types/database";
+import { SystemSettingsPanel } from "../sistem/system-settings-panel";
 
 export const metadata: Metadata = {
   title: "Pengaturan",
@@ -34,9 +41,9 @@ const SECTION_META: Record<
   sistem: {
     title: "Pengaturan Sekolah & Integrasi Drive",
     subtitle: "Profil sekolah dan koneksi OAuth akun pusat Google Drive.",
-    phase: "Direncanakan: Fase 3",
+    phase: "Fase 3 Aktif • Google Drive",
     description:
-      "Sesuai rencana bertahap, integrasi Google Drive belum diaktifkan pada Fase 0/1. Pengaturan OAuth server-side akan dibangun pada Fase 3.",
+      "Kelola identitas sekolah dan sambungkan satu akun pusat Google Drive.",
     allowedRoles: ["admin"],
     icon: Settings,
   },
@@ -53,8 +60,10 @@ const SECTION_META: Record<
 
 export default async function PengaturanSectionPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ section: string }>;
+  searchParams: Promise<{ drive?: string }>;
 }) {
   const { section } = await params;
 
@@ -68,6 +77,42 @@ export default async function PengaturanSectionPage({
 
   const meta = SECTION_META[section as keyof typeof SECTION_META];
   await requireRole(meta.allowedRoles);
+
+  if (section === "sistem") {
+    const [{ drive }, schoolRes, driveRes, unsyncedCount] = await Promise.all([
+      searchParams,
+      getSchoolSettings(),
+      getDriveIntegrationSummary(),
+      countUnsyncedFolders(),
+    ]);
+    const envStatus = getGoogleDriveEnvStatus();
+
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+              {meta.title}
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">{meta.subtitle}</p>
+          </div>
+          <Badge variant="info" className="self-start sm:self-auto">
+            {meta.phase}
+          </Badge>
+        </div>
+
+        <SystemSettingsPanel
+          schoolSettings={schoolRes.settings}
+          schoolSettingsError={schoolRes.error}
+          driveSummary={driveRes.summary}
+          driveSummaryError={driveRes.error}
+          envStatus={envStatus}
+          unsyncedFoldersCount={unsyncedCount}
+          oauthFeedbackCode={drive}
+        />
+      </div>
+    );
+  }
 
   const Icon = meta.icon;
 
