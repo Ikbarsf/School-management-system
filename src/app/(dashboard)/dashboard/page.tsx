@@ -3,9 +3,12 @@ import Link from "next/link";
 import {
   ArrowRight,
   Clock,
+  Download,
+  FileText,
   FolderTree,
   HardDrive,
   MailCheck,
+  Search,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -18,9 +21,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { AUDIT_ACTION_LABELS } from "@/lib/audit/service";
 import { requireActiveProfile } from "@/lib/auth/session";
+import { getDashboardDocumentSummary } from "@/lib/documents/queries";
 import { getVisibleFoldersCount } from "@/lib/folders/queries";
 import { getDriveIntegrationSummary } from "@/lib/google-drive/service";
+import { formatTanggalWaktuIndonesia, formatUkuranFile } from "@/lib/utils";
 import { ROLE_LABELS } from "@/types/database";
 
 export const metadata: Metadata = {
@@ -30,9 +36,10 @@ export const metadata: Metadata = {
 export default async function DashboardPage() {
   const profile = await requireActiveProfile();
   const isAdmin = profile.role === "admin";
-  const [visibleFoldersCount, driveStatus] = await Promise.all([
+  const [visibleFoldersCount, driveStatus, docSummary] = await Promise.all([
     getVisibleFoldersCount(),
     isAdmin ? getDriveIntegrationSummary() : Promise.resolve(null),
+    getDashboardDocumentSummary(profile),
   ]);
   const canAccessSurat =
     profile.role === "admin" ||
@@ -93,14 +100,16 @@ export default async function DashboardPage() {
                 <p className="text-xs font-medium text-slate-500">
                   Dokumen Tersedia
                 </p>
-                <p className="mt-2 text-2xl font-semibold text-slate-900">0</p>
+                <p className="mt-2 text-2xl font-semibold text-slate-900">
+                  {docSummary.visibleDocumentsCount}
+                </p>
               </div>
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
                 <HardDrive className="h-4 w-4" aria-hidden="true" />
               </div>
             </div>
             <p className="mt-3 text-xs text-slate-500">
-              Unggah &amp; metadata dokumen aktif setelah Fase 3 dan Fase 4.
+              Total dokumen aktif pada folder yang Anda miliki izin lihatnya.
             </p>
           </CardContent>
         </Card>
@@ -127,26 +136,28 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
         ) : (
-          <Card>
-            <CardContent className="p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-medium text-slate-500">
-                    Pencarian Dokumen
-                  </p>
-                  <p className="mt-2 text-base font-semibold text-slate-900">
-                    Siap di Fase 4
-                  </p>
+          <Link href="/dokumen?tab=cari" className="block">
+            <Card className="transition-colors hover:border-blue-300">
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-medium text-slate-500">
+                      Pencarian Dokumen
+                    </p>
+                    <p className="mt-2 text-base font-semibold text-blue-700">
+                      Cari Dokumen
+                    </p>
+                  </div>
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                    <Search className="h-4 w-4" aria-hidden="true" />
+                  </div>
                 </div>
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-                  <FolderTree className="h-4 w-4" aria-hidden="true" />
-                </div>
-              </div>
-              <p className="mt-3 text-xs text-slate-500">
-                Pencarian terbatas pada folder yang Anda miliki izin aksesnya.
-              </p>
-            </CardContent>
-          </Card>
+                <p className="mt-3 text-xs text-slate-500">
+                  Pencarian terbatas pada folder yang Anda miliki izin aksesnya.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
         )}
 
         {isAdmin ? (
@@ -219,19 +230,70 @@ export default async function DashboardPage() {
       {/* Main content grid */}
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle>Dokumen Terbaru</CardTitle>
-            <CardDescription>
-              Hanya menampilkan berkas pada folder yang diizinkan untuk akun
-              Anda.
-            </CardDescription>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <div>
+              <CardTitle>Dokumen Terbaru</CardTitle>
+              <CardDescription>
+                Hanya menampilkan berkas pada folder yang diizinkan untuk akun
+                Anda.
+              </CardDescription>
+            </div>
+            <Link
+              href="/dokumen?tab=cari"
+              className="text-xs font-medium text-blue-700 hover:underline"
+            >
+              Cari Semua
+            </Link>
           </CardHeader>
           <CardContent>
-            <EmptyState
-              icon={FolderTree}
-              title="Belum ada dokumen yang dapat ditampilkan"
-              description="Autentikasi dan profil berbasis role sudah aktif (Fase 1). Modul Folder Sekolah dan Manajemen Dokumen akan diaktifkan pada Fase 2 dan Fase 4."
-            />
+            {docSummary.recentDocuments.length === 0 ? (
+              <EmptyState
+                icon={FolderTree}
+                title="Belum ada dokumen yang dapat ditampilkan"
+                description="Unggah dokumen melalui menu Folder Sekolah agar muncul di daftar terbaru."
+              />
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {docSummary.recentDocuments.map((doc) => (
+                  <div
+                    key={doc.id}
+                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div className="flex min-w-0 items-start gap-3">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                        <FileText className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Link
+                            href={`/dokumen?folderId=${doc.folder_id}`}
+                            className="truncate text-sm font-medium text-slate-900 hover:text-blue-700"
+                          >
+                            {doc.name}
+                          </Link>
+                          <Badge variant="neutral">
+                            {doc.file_extension.toUpperCase()}
+                          </Badge>
+                        </div>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {doc.folder_name} •{" "}
+                          {formatUkuranFile(doc.file_size_bytes)} •{" "}
+                          {formatTanggalWaktuIndonesia(doc.created_at)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <a
+                      href={`/api/documents/${doc.id}/download`}
+                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-slate-200 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Unduh</span>
+                    </a>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 
@@ -283,31 +345,64 @@ export default async function DashboardPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Status Fase</CardTitle>
-              <CardDescription>
-                Progres implementasi sistem sekolah.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
-                <Clock
-                  className="mt-0.5 h-4 w-4 shrink-0 text-slate-500"
-                  aria-hidden="true"
-                />
-                <div className="text-xs text-slate-600">
-                  <p className="font-medium text-slate-800">
-                    Fase 3 — Integrasi Google Drive Aktif
-                  </p>
-                  <p className="mt-0.5">
-                    Koneksi OAuth akun pusat Google Drive, enkripsi refresh
-                    token, dan adapter penyimpanan telah siap.
-                  </p>
+          {profile.role !== "guru" && docSummary.recentAuditLogs.length > 0 ? (
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2">
+                <div>
+                  <CardTitle>Aktivitas Terbaru</CardTitle>
+                  <CardDescription>Catatan Audit Log terkini.</CardDescription>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+                <Link
+                  href="/pengaturan/audit"
+                  className="text-xs font-medium text-blue-700 hover:underline"
+                >
+                  Lihat Semua
+                </Link>
+              </CardHeader>
+              <CardContent className="space-y-2.5">
+                {docSummary.recentAuditLogs.slice(0, 4).map((log) => (
+                  <div
+                    key={log.id}
+                    className="rounded-lg border border-slate-100 bg-slate-50/70 px-3 py-2 text-xs"
+                  >
+                    <div className="font-medium text-slate-800">
+                      {AUDIT_ACTION_LABELS[log.action] ?? log.action}
+                    </div>
+                    <div className="mt-0.5 text-[11px] text-slate-500">
+                      {log.actor_name ?? "Sistem"} •{" "}
+                      {formatTanggalWaktuIndonesia(log.created_at)}
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle>Status Fase</CardTitle>
+                <CardDescription>
+                  Progres implementasi sistem sekolah.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3.5">
+                  <Clock
+                    className="mt-0.5 h-4 w-4 shrink-0 text-slate-500"
+                    aria-hidden="true"
+                  />
+                  <div className="text-xs text-slate-600">
+                    <p className="font-medium text-slate-800">
+                      Fase 4 — Manajemen Dokumen &amp; Audit Log Aktif
+                    </p>
+                    <p className="mt-0.5">
+                      Unggah, pratinjau, unduh aman via server, pencarian
+                      dokumen, serta pencatatan Audit Log telah siap.
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { recordAuditLog } from "@/lib/audit/service";
 import { resolveCurrentSession } from "@/lib/auth/session";
 import {
   getGoogleDriveEnv,
@@ -80,11 +81,24 @@ export async function GET(request: NextRequest) {
       accessToken: tokens.access_token,
     });
 
-    await saveGoogleDriveConnection({
+    const { rootFolderId } = await saveGoogleDriveConnection({
       connectedBy: session.profile.id,
       email: account.email,
       refreshToken: tokens.refresh_token,
       accessToken: tokens.access_token,
+    });
+
+    await recordAuditLog({
+      actorId: session.profile.id,
+      actorName: session.profile.full_name,
+      actorRole: session.profile.role,
+      action: "drive.connect",
+      entityType: "drive_integration",
+      entityId: "google_drive",
+      metadata: {
+        connectedEmail: account.email,
+        rootFolderId,
+      },
     });
 
     return redirectWithStatus(request, "connected");

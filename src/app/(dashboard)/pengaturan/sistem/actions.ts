@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { recordAuditLog } from "@/lib/audit/service";
 import { requireRole } from "@/lib/auth/session";
 import {
   disconnectGoogleDrive,
@@ -42,7 +43,7 @@ export async function updateSchoolSettingsAction(
   _prevState: SystemActionState,
   formData: FormData
 ): Promise<SystemActionState> {
-  await requireRole(["admin"]);
+  const admin = await requireRole(["admin"]);
 
   const parsed = schoolSettingsSchema.safeParse({
     schoolName: formData.get("schoolName"),
@@ -76,6 +77,16 @@ export async function updateSchoolSettingsAction(
     };
   }
 
+  await recordAuditLog({
+    actorId: admin.id,
+    actorName: admin.full_name,
+    actorRole: admin.role,
+    action: "school_settings.update",
+    entityType: "school_settings",
+    entityId: "default",
+    metadata: { schoolName: parsed.data.schoolName },
+  });
+
   revalidatePath("/pengaturan/sistem");
 
   return {
@@ -85,10 +96,18 @@ export async function updateSchoolSettingsAction(
 }
 
 export async function disconnectGoogleDriveAction(): Promise<SystemActionState> {
-  await requireRole(["admin"]);
+  const admin = await requireRole(["admin"]);
 
   try {
     await disconnectGoogleDrive();
+    await recordAuditLog({
+      actorId: admin.id,
+      actorName: admin.full_name,
+      actorRole: admin.role,
+      action: "drive.disconnect",
+      entityType: "drive_integration",
+      entityId: "google_drive",
+    });
     revalidatePath("/pengaturan/sistem");
     revalidatePath("/dashboard");
     return {
@@ -108,9 +127,18 @@ export async function disconnectGoogleDriveAction(): Promise<SystemActionState> 
 }
 
 export async function testGoogleDriveConnectionAction(): Promise<DriveTestActionState> {
-  await requireRole(["admin"]);
+  const admin = await requireRole(["admin"]);
 
   const result = await runDriveAdapterSelfTest();
+  await recordAuditLog({
+    actorId: admin.id,
+    actorName: admin.full_name,
+    actorRole: admin.role,
+    action: "drive.self_test",
+    entityType: "drive_integration",
+    entityId: "google_drive",
+    metadata: { success: result.success },
+  });
   revalidatePath("/pengaturan/sistem");
   revalidatePath("/dashboard");
 
@@ -133,10 +161,19 @@ export async function testGoogleDriveConnectionAction(): Promise<DriveTestAction
 }
 
 export async function syncFoldersToDriveAction(): Promise<SystemActionState> {
-  await requireRole(["admin"]);
+  const admin = await requireRole(["admin"]);
 
   try {
     const { syncedCount, totalActiveCount } = await syncAllFoldersToDrive();
+    await recordAuditLog({
+      actorId: admin.id,
+      actorName: admin.full_name,
+      actorRole: admin.role,
+      action: "drive.sync_folders",
+      entityType: "drive_integration",
+      entityId: "google_drive",
+      metadata: { syncedCount, totalActiveCount },
+    });
     revalidatePath("/pengaturan/sistem");
     revalidatePath("/dokumen");
 

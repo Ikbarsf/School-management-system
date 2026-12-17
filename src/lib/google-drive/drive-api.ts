@@ -257,3 +257,81 @@ export async function deleteDriveFile({
     await parseDriveError(res, "Gagal menghapus berkas di Google Drive.");
   }
 }
+
+export async function renameDriveFile({
+  accessToken,
+  driveFileId,
+  newName,
+  fetchImpl = fetch,
+}: {
+  accessToken: string;
+  driveFileId: string;
+  newName: string;
+  fetchImpl?: typeof fetch;
+}): Promise<DriveFileMetadata> {
+  const url = `${DRIVE_FILES_ENDPOINT}/${encodeURIComponent(
+    driveFileId
+  )}?fields=id,name,mimeType,size,parents,trashed`;
+
+  const res = await fetchImpl(url, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ name: newName }),
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    await parseDriveError(
+      res,
+      "Gagal mengubah nama berkas atau folder di Google Drive."
+    );
+  }
+
+  return (await res.json()) as DriveFileMetadata;
+}
+
+export async function moveDriveFile({
+  accessToken,
+  driveFileId,
+  addParentId,
+  removeParentIds,
+  fetchImpl = fetch,
+}: {
+  accessToken: string;
+  driveFileId: string;
+  addParentId: string;
+  removeParentIds: string[];
+  fetchImpl?: typeof fetch;
+}): Promise<DriveFileMetadata> {
+  const params = new URLSearchParams({
+    addParents: addParentId,
+    fields: "id,name,mimeType,size,parents,trashed",
+  });
+  if (removeParentIds.length > 0) {
+    params.set("removeParents", removeParentIds.join(","));
+  }
+
+  const url = `${DRIVE_FILES_ENDPOINT}/${encodeURIComponent(
+    driveFileId
+  )}?${params.toString()}`;
+
+  const res = await fetchImpl(url, {
+    method: "PATCH",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+    cache: "no-store",
+  });
+
+  if (!res.ok) {
+    await parseDriveError(
+      res,
+      "Gagal memindahkan berkas ke folder tujuan di Google Drive."
+    );
+  }
+
+  return (await res.json()) as DriveFileMetadata;
+}

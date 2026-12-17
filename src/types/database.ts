@@ -19,6 +19,38 @@ export type PrincipalType = "role" | "user";
 export type DriveIntegrationStatus =
   "disconnected" | "connected" | "needs_reconnect" | "error";
 
+export type DocumentStatus = "active" | "archived" | "upload_failed";
+
+export type DocumentRecord = {
+  id: string;
+  folder_id: string;
+  name: string;
+  original_filename: string;
+  description: string | null;
+  drive_file_id: string | null;
+  mime_type: string;
+  file_extension: string;
+  file_size_bytes: number;
+  uploaded_by: string;
+  status: DocumentStatus;
+  failure_reason: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type AuditLogRecord = {
+  id: string;
+  actor_id: string | null;
+  actor_name: string | null;
+  actor_role: AppRole | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  folder_id: string | null;
+  metadata: Record<string, unknown>;
+  created_at: string;
+};
+
 export type SchoolSettingsRecord = {
   id: string;
   singleton_key: string;
@@ -243,6 +275,51 @@ export type Database = {
           connected_at?: string | null;
           updated_at?: string;
         };
+        Relationships: [];
+      };
+      documents: {
+        Row: DocumentRecord;
+        Insert: {
+          id?: string;
+          folder_id: string;
+          name: string;
+          original_filename: string;
+          description?: string | null;
+          drive_file_id?: string | null;
+          mime_type: string;
+          file_extension: string;
+          file_size_bytes: number;
+          uploaded_by: string;
+          status?: DocumentStatus;
+          failure_reason?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          folder_id?: string;
+          name?: string;
+          description?: string | null;
+          status?: DocumentStatus;
+          failure_reason?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      audit_logs: {
+        Row: AuditLogRecord;
+        Insert: {
+          id?: string;
+          actor_id?: string | null;
+          actor_name?: string | null;
+          actor_role?: AppRole | null;
+          action: string;
+          entity_type: string;
+          entity_id?: string | null;
+          folder_id?: string | null;
+          metadata?: Record<string, unknown>;
+          created_at?: string;
+        };
+        Update: Record<string, never>;
         Relationships: [];
       };
     };

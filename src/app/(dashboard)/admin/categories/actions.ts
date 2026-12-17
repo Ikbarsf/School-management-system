@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { recordAuditLog } from "@/lib/audit/service";
 import { requireRole } from "@/lib/auth/session";
 import {
   createCategorySchema,
@@ -17,7 +18,7 @@ export async function createCategoryAction(
   _prevState: CategoryMutationState,
   formData: FormData
 ): Promise<CategoryMutationState> {
-  await requireRole(["admin"]);
+  const admin = await requireRole(["admin"]);
 
   const parsed = createCategorySchema.safeParse({
     name: formData.get("name"),
@@ -48,6 +49,15 @@ export async function createCategoryAction(
     };
   }
 
+  await recordAuditLog({
+    actorId: admin.id,
+    actorName: admin.full_name,
+    actorRole: admin.role,
+    action: "category.create",
+    entityType: "document_category",
+    metadata: { categoryName: parsed.data.name },
+  });
+
   revalidatePath("/admin/categories");
   revalidatePath("/dokumen");
 
@@ -61,7 +71,7 @@ export async function updateCategoryAction(
   _prevState: CategoryMutationState,
   formData: FormData
 ): Promise<CategoryMutationState> {
-  await requireRole(["admin"]);
+  const admin = await requireRole(["admin"]);
 
   const parsed = updateCategorySchema.safeParse({
     categoryId: formData.get("categoryId"),
@@ -98,6 +108,19 @@ export async function updateCategoryAction(
         : "Gagal memperbarui kategori dokumen.",
     };
   }
+
+  await recordAuditLog({
+    actorId: admin.id,
+    actorName: admin.full_name,
+    actorRole: admin.role,
+    action: "category.update",
+    entityType: "document_category",
+    entityId: parsed.data.categoryId,
+    metadata: {
+      categoryName: parsed.data.name,
+      isActive: parsed.data.isActive,
+    },
+  });
 
   revalidatePath("/admin/categories");
   revalidatePath("/dokumen");

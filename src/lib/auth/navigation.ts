@@ -23,6 +23,46 @@ export interface RoleNavGroup {
   items: RoleNavItem[];
 }
 
+export function isNavItemActive(
+  itemHref: string,
+  pathname: string,
+  currentSearchParams: Pick<URLSearchParams, "get"> | null,
+  allHrefsInMenu: readonly string[]
+): boolean {
+  const [itemPath, itemQuery] = itemHref.split("?");
+
+  if (itemQuery) {
+    if (pathname !== itemPath) return false;
+    const expected = new URLSearchParams(itemQuery);
+    for (const [key, value] of expected.entries()) {
+      if (currentSearchParams?.get(key) !== value) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  const pathMatches =
+    pathname === itemPath ||
+    (itemPath !== "/dashboard" && pathname.startsWith(`${itemPath}/`));
+
+  if (!pathMatches) return false;
+
+  const hasMoreSpecificSiblingMatch = allHrefsInMenu.some((otherHref) => {
+    if (otherHref === itemHref) return false;
+    const [otherPath, otherQuery] = otherHref.split("?");
+    if (otherPath !== itemPath || !otherQuery) return false;
+    return isNavItemActive(
+      otherHref,
+      pathname,
+      currentSearchParams,
+      allHrefsInMenu
+    );
+  });
+
+  return !hasMoreSpecificSiblingMatch;
+}
+
 export function getNavigationForRole(role: AppRole): RoleNavGroup[] {
   switch (role) {
     case "admin":
@@ -52,7 +92,6 @@ export function getNavigationForRole(role: AppRole): RoleNavGroup[] {
               label: "Audit Log",
               href: "/pengaturan/audit",
               icon: "shield",
-              badge: "Fase 4",
             },
             {
               label: "Pengaturan & Drive",
@@ -119,7 +158,6 @@ export function getNavigationForRole(role: AppRole): RoleNavGroup[] {
               label: "Laporan Ringkasan",
               href: "/pengaturan/laporan",
               icon: "barChart",
-              badge: "Fase 4",
             },
           ],
         },

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { recordAuditLog } from "@/lib/audit/service";
 import { requireRole } from "@/lib/auth/session";
 import { createUserSchema, updateUserSchema } from "@/lib/auth/schemas";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
@@ -15,7 +16,7 @@ export async function createUserAction(
   _prevState: UserMutationState,
   formData: FormData
 ): Promise<UserMutationState> {
-  await requireRole(["admin"]);
+  const currentAdmin = await requireRole(["admin"]);
 
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return {
@@ -79,6 +80,20 @@ export async function createUserAction(
       message: "Gagal menyimpan profil pengguna. Perubahan dibatalkan.",
     };
   }
+
+  await recordAuditLog({
+    actorId: currentAdmin.id,
+    actorName: currentAdmin.full_name,
+    actorRole: currentAdmin.role,
+    action: "user.create",
+    entityType: "profile",
+    entityId: createdAuth.user.id,
+    metadata: {
+      targetName: parsed.data.fullName,
+      targetRole: parsed.data.role,
+      isActive: parsed.data.isActive,
+    },
+  });
 
   revalidatePath("/admin/users");
 
@@ -148,6 +163,20 @@ export async function updateUserAction(
         : "Gagal memperbarui data pengguna.",
     };
   }
+
+  await recordAuditLog({
+    actorId: currentAdmin.id,
+    actorName: currentAdmin.full_name,
+    actorRole: currentAdmin.role,
+    action: "user.update",
+    entityType: "profile",
+    entityId: parsed.data.userId,
+    metadata: {
+      targetName: parsed.data.fullName,
+      targetRole: parsed.data.role,
+      isActive: parsed.data.isActive,
+    },
+  });
 
   revalidatePath("/admin/users");
 

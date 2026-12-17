@@ -1,7 +1,8 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   BarChart3,
   Building2,
@@ -17,7 +18,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getNavigationForRole, type NavIconKey } from "@/lib/auth/navigation";
+import {
+  getNavigationForRole,
+  isNavItemActive,
+  type NavIconKey,
+  type RoleNavGroup,
+} from "@/lib/auth/navigation";
 import { ROLE_LABELS, type ProfileRecord } from "@/types/database";
 
 const ICON_MAP: Record<NavIconKey, LucideIcon> = {
@@ -38,8 +44,114 @@ interface SidebarProps {
   onCloseMobile: () => void;
 }
 
-export function Sidebar({ profile, mobileOpen, onCloseMobile }: SidebarProps) {
+function SidebarNavList({
+  navGroups,
+  onCloseMobile,
+  withSearchParams,
+}: {
+  navGroups: RoleNavGroup[];
+  onCloseMobile: () => void;
+  withSearchParams: boolean;
+}) {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const allHrefs = React.useMemo(
+    () => navGroups.flatMap((group) => group.items.map((item) => item.href)),
+    [navGroups]
+  );
+
+  return (
+    <nav
+      aria-label="Navigasi utama"
+      className="flex-1 space-y-6 overflow-y-auto px-3 py-5"
+    >
+      {navGroups.map((group) => (
+        <div key={group.title}>
+          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            {group.title}
+          </p>
+          <ul className="space-y-1">
+            {group.items.map((item) => {
+              const Icon = ICON_MAP[item.icon];
+              const isActive = withSearchParams
+                ? isNavItemActive(item.href, pathname, searchParams, allHrefs)
+                : isNavItemActive(item.href, pathname, null, allHrefs);
+
+              return (
+                <li key={`${group.title}-${item.label}`}>
+                  <Link
+                    href={item.href}
+                    onClick={onCloseMobile}
+                    className={cn(
+                      "flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400",
+                      isActive
+                        ? "bg-blue-600 text-white"
+                        : "text-slate-300 hover:bg-slate-800 hover:text-white"
+                    )}
+                  >
+                    <span className="flex items-center gap-3">
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </span>
+                    {item.badge ? (
+                      <span
+                        className={cn(
+                          "rounded px-1.5 py-0.5 text-[10px] font-medium",
+                          isActive
+                            ? "bg-blue-500/40 text-white"
+                            : "bg-slate-800 text-slate-400"
+                        )}
+                      >
+                        {item.badge}
+                      </span>
+                    ) : null}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+function SidebarNavFallback({ navGroups }: { navGroups: RoleNavGroup[] }) {
+  return (
+    <nav
+      aria-label="Navigasi utama"
+      className="flex-1 space-y-6 overflow-y-auto px-3 py-5"
+    >
+      {navGroups.map((group) => (
+        <div key={group.title}>
+          <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            {group.title}
+          </p>
+          <ul className="space-y-1">
+            {group.items.map((item) => {
+              const Icon = ICON_MAP[item.icon];
+              return (
+                <li key={`${group.title}-${item.label}`}>
+                  <Link
+                    href={item.href}
+                    className="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-slate-300"
+                  >
+                    <span className="flex items-center gap-3">
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{item.label}</span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+export function Sidebar({ profile, mobileOpen, onCloseMobile }: SidebarProps) {
   const navGroups = getNavigationForRole(profile.role);
 
   const sidebarContent = (
@@ -71,60 +183,13 @@ export function Sidebar({ profile, mobileOpen, onCloseMobile }: SidebarProps) {
       </div>
 
       {/* Navigation groups */}
-      <nav
-        aria-label="Navigasi utama"
-        className="flex-1 space-y-6 overflow-y-auto px-3 py-5"
-      >
-        {navGroups.map((group) => (
-          <div key={group.title}>
-            <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              {group.title}
-            </p>
-            <ul className="space-y-1">
-              {group.items.map((item) => {
-                const Icon = ICON_MAP[item.icon];
-                const cleanHref = item.href.split("?")[0];
-                const isActive =
-                  pathname === cleanHref ||
-                  (cleanHref !== "/dashboard" &&
-                    pathname.startsWith(`${cleanHref}/`));
-
-                return (
-                  <li key={`${group.title}-${item.label}`}>
-                    <Link
-                      href={item.href}
-                      onClick={onCloseMobile}
-                      className={cn(
-                        "flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400",
-                        isActive
-                          ? "bg-blue-600 text-white"
-                          : "text-slate-300 hover:bg-slate-800 hover:text-white"
-                      )}
-                    >
-                      <span className="flex items-center gap-3">
-                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                        <span>{item.label}</span>
-                      </span>
-                      {item.badge ? (
-                        <span
-                          className={cn(
-                            "rounded px-1.5 py-0.5 text-[10px] font-medium",
-                            isActive
-                              ? "bg-blue-500/40 text-white"
-                              : "bg-slate-800 text-slate-400"
-                          )}
-                        >
-                          {item.badge}
-                        </span>
-                      ) : null}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
+      <React.Suspense fallback={<SidebarNavFallback navGroups={navGroups} />}>
+        <SidebarNavList
+          navGroups={navGroups}
+          onCloseMobile={onCloseMobile}
+          withSearchParams
+        />
+      </React.Suspense>
 
       {/* Role & active status summary */}
       <div className="border-t border-slate-800 p-4">

@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { createClient } from "@supabase/supabase-js";
 import { hasRequiredRole, isProfileActive } from "@/lib/auth/guards";
-import { getNavigationForRole } from "@/lib/auth/navigation";
+import { getNavigationForRole, isNavItemActive } from "@/lib/auth/navigation";
 import {
   createUserSchema,
   loginSchema,
@@ -115,6 +115,60 @@ describe("Navigasi per role", () => {
     expect(flattenHrefs("staff_tu")).toContain("/surat");
     expect(flattenHrefs("kepala_sekolah")).not.toContain("/admin/users");
     expect(flattenHrefs("kepala_sekolah")).toContain("/pengaturan/laporan");
+  });
+
+  it("menandai menu sidebar Guru secara tepat termasuk item dengan query ?tab=cari", () => {
+    const guruHrefs = getNavigationForRole("guru").flatMap((g) =>
+      g.items.map((i) => i.href)
+    );
+
+    // Saat di /dashboard: hanya Dashboard aktif
+    expect(
+      isNavItemActive(
+        "/dashboard",
+        "/dashboard",
+        new URLSearchParams(),
+        guruHrefs
+      )
+    ).toBe(true);
+    expect(
+      isNavItemActive(
+        "/dokumen",
+        "/dashboard",
+        new URLSearchParams(),
+        guruHrefs
+      )
+    ).toBe(false);
+    expect(
+      isNavItemActive(
+        "/dokumen?tab=cari",
+        "/dashboard",
+        new URLSearchParams(),
+        guruHrefs
+      )
+    ).toBe(false);
+
+    // Saat di /dokumen: hanya Dokumen Sekolah aktif
+    expect(
+      isNavItemActive("/dokumen", "/dokumen", new URLSearchParams(), guruHrefs)
+    ).toBe(true);
+    expect(
+      isNavItemActive(
+        "/dokumen?tab=cari",
+        "/dokumen",
+        new URLSearchParams(),
+        guruHrefs
+      )
+    ).toBe(false);
+
+    // Saat di /dokumen?tab=cari: hanya Pencarian Dokumen aktif
+    const cariParams = new URLSearchParams("tab=cari");
+    expect(isNavItemActive("/dokumen", "/dokumen", cariParams, guruHrefs)).toBe(
+      false
+    );
+    expect(
+      isNavItemActive("/dokumen?tab=cari", "/dokumen", cariParams, guruHrefs)
+    ).toBe(true);
   });
 });
 
