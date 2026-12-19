@@ -21,6 +21,69 @@ export type DriveIntegrationStatus =
 
 export type DocumentStatus = "active" | "archived" | "upload_failed";
 
+export type LetterStatus = "draft" | "final";
+
+export type LetterFieldType = "text" | "textarea" | "date";
+
+export type LetterFieldSource = "input" | "system";
+
+export type LetterPlaceholderField = {
+  key: string;
+  label: string;
+  type: LetterFieldType;
+  required: boolean;
+  source: LetterFieldSource;
+  placeholder?: string;
+};
+
+export type LetterTemplateRecord = {
+  id: string;
+  code: string;
+  name: string;
+  description: string | null;
+  drive_file_id: string;
+  original_filename: string;
+  file_size_bytes: number;
+  placeholders: LetterPlaceholderField[];
+  number_pattern: string;
+  is_active: boolean;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+};
+
+export type LetterNumberSequenceRecord = {
+  id: string;
+  scope_key: string;
+  period_year: number;
+  last_seq: number;
+  updated_at: string;
+};
+
+export type LetterRecord = {
+  id: string;
+  template_id: string;
+  template_name_snapshot: string;
+  template_code_snapshot: string;
+  letter_number: string | null;
+  sequence_number: number | null;
+  sequence_year: number | null;
+  letter_date: string;
+  recipient_name: string;
+  subject: string;
+  form_data: Record<string, string>;
+  generated_drive_file_id: string | null;
+  generated_filename: string | null;
+  generated_file_size_bytes: number | null;
+  archive_folder_id: string | null;
+  status: LetterStatus;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  finalized_by: string | null;
+  finalized_at: string | null;
+};
+
 export type DocumentRecord = {
   id: string;
   folder_id: string;
@@ -322,11 +385,111 @@ export type Database = {
         Update: Record<string, never>;
         Relationships: [];
       };
+      letter_templates: {
+        Row: LetterTemplateRecord;
+        Insert: {
+          id?: string;
+          code: string;
+          name: string;
+          description?: string | null;
+          drive_file_id: string;
+          original_filename: string;
+          file_size_bytes?: number;
+          placeholders?: LetterPlaceholderField[];
+          number_pattern?: string;
+          is_active?: boolean;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          code?: string;
+          name?: string;
+          description?: string | null;
+          drive_file_id?: string;
+          original_filename?: string;
+          file_size_bytes?: number;
+          placeholders?: LetterPlaceholderField[];
+          number_pattern?: string;
+          is_active?: boolean;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      letter_number_sequences: {
+        Row: LetterNumberSequenceRecord;
+        Insert: {
+          id?: string;
+          scope_key: string;
+          period_year: number;
+          last_seq?: number;
+          updated_at?: string;
+        };
+        Update: {
+          last_seq?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      letters: {
+        Row: LetterRecord;
+        Insert: {
+          id?: string;
+          template_id: string;
+          template_name_snapshot: string;
+          template_code_snapshot: string;
+          letter_number?: string | null;
+          sequence_number?: number | null;
+          sequence_year?: number | null;
+          letter_date?: string;
+          recipient_name?: string;
+          subject?: string;
+          form_data?: Record<string, string>;
+          generated_drive_file_id?: string | null;
+          generated_filename?: string | null;
+          generated_file_size_bytes?: number | null;
+          archive_folder_id?: string | null;
+          status?: LetterStatus;
+          created_by: string;
+          created_at?: string;
+          updated_at?: string;
+          finalized_by?: string | null;
+          finalized_at?: string | null;
+        };
+        Update: {
+          template_id?: string;
+          template_name_snapshot?: string;
+          template_code_snapshot?: string;
+          letter_number?: string | null;
+          sequence_number?: number | null;
+          sequence_year?: number | null;
+          letter_date?: string;
+          recipient_name?: string;
+          subject?: string;
+          form_data?: Record<string, string>;
+          generated_drive_file_id?: string | null;
+          generated_filename?: string | null;
+          generated_file_size_bytes?: number | null;
+          archive_folder_id?: string | null;
+          status?: LetterStatus;
+          finalized_by?: string | null;
+          finalized_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       [_ in never]: never;
     };
     Functions: {
+      allocate_next_letter_number: {
+        Args: {
+          p_scope_key?: string;
+          p_year?: number;
+        };
+        Returns: number;
+      };
       is_active_user: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;

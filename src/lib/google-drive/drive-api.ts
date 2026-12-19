@@ -335,3 +335,55 @@ export async function moveDriveFile({
 
   return (await res.json()) as DriveFileMetadata;
 }
+
+function escapeDriveQueryLiteral(value: string): string {
+  return value.replaceAll("\\", "\\\\").replaceAll("'", "\\'");
+}
+
+export async function ensureDriveChildFolder({
+  accessToken,
+  parentDriveFolderId,
+  folderName,
+  fetchImpl = fetch,
+}: {
+  accessToken: string;
+  parentDriveFolderId: string;
+  folderName: string;
+  fetchImpl?: typeof fetch;
+}): Promise<DriveFileMetadata> {
+  const q = [
+    `'${escapeDriveQueryLiteral(parentDriveFolderId)}' in parents`,
+    `name = '${escapeDriveQueryLiteral(folderName)}'`,
+    `mimeType = '${FOLDER_MIME_TYPE}'`,
+    `trashed = false`,
+  ].join(" and ");
+
+  const params = new URLSearchParams({
+    q,
+    pageSize: "1",
+    fields: "files(id,name,mimeType,parents,trashed)",
+  });
+
+  const res = await fetchImpl(`${DRIVE_FILES_ENDPOINT}?${params.toString()}`, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+    cache: "no-store",
+  });
+
+  if (res.ok) {
+    const json = (await res.json()) as { files?: DriveFileMetadata[] };
+    const found = json.files?.[0];
+    if (found && !found.trashed) {
+      return found;
+    }
+  }
+
+  return createDriveFolder({
+    accessToken,
+    name: folderName,
+    parentDriveFolderId,
+    fetchImpl,
+  });
+}

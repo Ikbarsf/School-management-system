@@ -184,4 +184,13 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   "school_settings.update": "Ubah Profil Sekolah",
   "category.create": "Tambah Kategori Dokumen",
   "category.update": "Ubah Kategori Dokumen",
+  "letter_template.create": "Unggah Template Surat",
+  "letter_template.install_starters": "Pasang Starter Template Surat",
+  "letter_template.update": "Ubah Template Surat",
+  "letter_template.download": "Unduh Template Surat",
+  "letter.create_draft": "Simpan Draft Surat",
+  "letter.update_draft": "Ubah Draft Surat",
+  "letter.delete_draft": "Hapus Draft Surat",
+  "letter.finalize": "Finalisasi & Generate Surat",
+  "letter.download": "Unduh Arsip Surat",
 };

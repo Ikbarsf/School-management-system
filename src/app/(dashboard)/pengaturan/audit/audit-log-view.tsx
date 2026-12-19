@@ -46,6 +46,10 @@ function formatAuditMetadataSummary(
 ): string {
   if (!metadata || Object.keys(metadata).length === 0) return "-";
   const preferredKeys = [
+    "letterNumber",
+    "templateName",
+    "templateCode",
+    "recipientName",
     "documentName",
     "folderName",
     "newName",
@@ -130,6 +134,8 @@ export function AuditLogView({ result, filters }: AuditLogViewProps) {
             >
               <option value="">Semua Entitas</option>
               <option value="document">Dokumen</option>
+              <option value="letter">Surat</option>
+              <option value="letter_template">Template Surat</option>
               <option value="folder">Folder</option>
               <option value="folder_permission">Hak Akses Folder</option>
               <option value="profile">Pengguna</option>

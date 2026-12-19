@@ -26,6 +26,7 @@ import { requireActiveProfile } from "@/lib/auth/session";
 import { getDashboardDocumentSummary } from "@/lib/documents/queries";
 import { getVisibleFoldersCount } from "@/lib/folders/queries";
 import { getDriveIntegrationSummary } from "@/lib/google-drive/service";
+import { getDashboardLettersCount } from "@/lib/letters/queries";
 import { formatTanggalWaktuIndonesia, formatUkuranFile } from "@/lib/utils";
 import { ROLE_LABELS } from "@/types/database";
 
@@ -36,11 +37,13 @@ export const metadata: Metadata = {
 export default async function DashboardPage() {
   const profile = await requireActiveProfile();
   const isAdmin = profile.role === "admin";
-  const [visibleFoldersCount, driveStatus, docSummary] = await Promise.all([
-    getVisibleFoldersCount(),
-    isAdmin ? getDriveIntegrationSummary() : Promise.resolve(null),
-    getDashboardDocumentSummary(profile),
-  ]);
+  const [visibleFoldersCount, driveStatus, docSummary, lettersCount] =
+    await Promise.all([
+      getVisibleFoldersCount(),
+      isAdmin ? getDriveIntegrationSummary() : Promise.resolve(null),
+      getDashboardDocumentSummary(profile),
+      getDashboardLettersCount(profile),
+    ]);
   const canAccessSurat =
     profile.role === "admin" ||
     profile.role === "staff_tu" ||
@@ -115,26 +118,28 @@ export default async function DashboardPage() {
         </Card>
 
         {canAccessSurat ? (
-          <Card>
-            <CardContent className="p-5">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="text-xs font-medium text-slate-500">
-                    Arsip Surat TU
-                  </p>
-                  <p className="mt-2 text-2xl font-semibold text-slate-900">
-                    0
-                  </p>
+          <Link href="/surat" className="block">
+            <Card className="transition-colors hover:border-blue-300">
+              <CardContent className="p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-medium text-slate-500">
+                      Arsip Surat TU
+                    </p>
+                    <p className="mt-2 text-2xl font-semibold text-slate-900">
+                      {lettersCount}
+                    </p>
+                  </div>
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                    <MailCheck className="h-4 w-4" aria-hidden="true" />
+                  </div>
                 </div>
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-                  <MailCheck className="h-4 w-4" aria-hidden="true" />
-                </div>
-              </div>
-              <p className="mt-3 text-xs text-slate-500">
-                Template &amp; generator surat resmi hadir di Fase 5.
-              </p>
-            </CardContent>
-          </Card>
+                <p className="mt-3 text-xs text-slate-500">
+                  Total arsip surat resmi berstatus Final yang dapat Anda akses.
+                </p>
+              </CardContent>
+            </Card>
+          </Link>
         ) : (
           <Link href="/dokumen?tab=cari" className="block">
             <Card className="transition-colors hover:border-blue-300">
